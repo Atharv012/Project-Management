@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String?
+  workspaces    WorkspaceMember[]
+  created_at    DateTime  @default(now())
+}
+
+model Workspace {
+  id         String            @id @default(uuid())
+  name       String
+  members    WorkspaceMember[]
+  tasks      Task[]
+  created_at DateTime          @default(now())
+}
+
+model WorkspaceMember {
+  id           String    @id @default(uuid())
+  userId       String
+  workspaceId  String
+  user         User      @relation(fields: [userId], references: [id])
+  workspace    Workspace @relation(fields: [workspaceId], references: [id])
+  role         String    @default("MEMBER") // e.g., "ADMIN" or "MEMBER"
+
+  @@unique([userId, workspaceId]) // A user can't join the same workspace twice!
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  title       String
+  content     String?
+  status      String    @default("TODO") // TODO, IN_PROGRESS, DONE
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  created_at  DateTime  @default(now())
+}
